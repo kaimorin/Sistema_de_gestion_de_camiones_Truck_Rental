@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:truck;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/truck_rental_test
+  sql:
+    init:
+      mode: never

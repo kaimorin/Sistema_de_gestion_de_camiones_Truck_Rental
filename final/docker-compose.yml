@@ -1,0 +1,59 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: truck-mysql
+    command: --log-bin-trust-function-creators=1
+    environment:
+      MYSQL_DATABASE: truck_rental
+      MYSQL_USER: ${DB_USERNAME:-truck_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-truck_pass}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_pass}
+    ports:
+      - "3306:3306"
+    volumes:
+      - truck_mysql_data:/var/lib/mysql
+      - ./db/mysql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p${MYSQL_ROOT_PASSWORD:-root_pass}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    container_name: truck-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - truck_mongo_data:/data/db
+      - ./db/mongo:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ping:1}).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: truck-backend
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/truck_rental?useSSL=false&serverTimezone=America/Santiago&allowPublicKeyRetrieval=true
+      DB_USERNAME: ${DB_USERNAME:-truck_user}
+      DB_PASSWORD: ${DB_PASSWORD:-truck_pass}
+      MONGO_URI: mongodb://mongo:27017/truck_rental
+      SERVER_PORT: 8080
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  truck_mysql_data:
+  truck_mongo_data:
